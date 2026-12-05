@@ -1,0 +1,38 @@
+name: Spider Web Security Posture Gate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: 'Verified domain to audit'
+        required: true
+        type: string
+
+jobs:
+  posture-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce minimum B security grade
+        env:
+          SPIDERWEB_URL: ${{ vars.SPIDERWEB_URL || 'http://localhost:3000' }}
+          SPIDERWEB_API_KEY: ${{ secrets.SPIDERWEB_API_KEY }}
+          TARGET_DOMAIN: ${{ inputs.domain || vars.SPIDERWEB_DOMAIN }}
+        run: |
+          if [ -z "$TARGET_DOMAIN" ]; then
+            echo "Set SPIDERWEB_DOMAIN repository variable or pass domain input."
+            exit 0
+          fi
+          RESPONSE=$(curl -sS -H "Authorization: Bearer ${SPIDERWEB_API_KEY}" \
+            "${SPIDERWEB_URL}/api/v1/scan?domain=${TARGET_DOMAIN}&live=true")
+          echo "$RESPONSE"
+          PASSED=$(echo "$RESPONSE" | jq -r '.passedGate')
+          GRADE=$(echo "$RESPONSE" | jq -r '.grade')
+          if [ "$PASSED" != "true" ]; then
+            echo "::error::Spider Web grade dropped to ${GRADE} (minimum required: B)"
+            exit 1
+          fi
+          echo "Spider Web Security Gate passed with grade ${GRADE}"

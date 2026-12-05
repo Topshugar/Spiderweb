@@ -1,0 +1,14 @@
+{
+	"appId": "app.spiderweb.easm",
+	"appName": "Spider Web",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"plugins": {
+		"LocalNotifications": {
+			"smallIcon": "ic_launcher_foreground",
+			"iconColor": "#00F5D4"
+		}
+	}
+}
